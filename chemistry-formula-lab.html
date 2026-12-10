@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر الصيغ الكيميائية ثلاثي الأبعاد</title>
+<style>
+:root{--cyan:#49e5ef;--blue:#4b8dff;--panel:rgba(7,20,42,.78);--line:rgba(105,225,255,.22);--text:#eafaff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06101f;color:var(--text);font-family:Tahoma,Arial,sans-serif}
+#scene{position:fixed;inset:0}
+.hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:22px}
+header,.bottom,.panel{pointer-events:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 18px;backdrop-filter:blur(14px);box-shadow:0 0 30px #00d9ff18}
+.brand strong{display:block;font-size:18px;letter-spacing:.2px}.brand small{color:#a8cbdc}
+.pill{border:1px solid var(--line);background:#0b2440bd;border-radius:999px;padding:9px 13px;color:#c8faff;font-size:12px}
+.main{display:flex;align-items:center;justify-content:space-between;gap:18px;flex:1}
+.panel{width:min(320px,35vw);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(16px);box-shadow:0 12px 50px #0006}
+.panel h2{font-size:17px;margin:0 0 7px}.muted{color:#a8c6d8;font-size:12px;line-height:1.8;margin:0 0 14px}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{border:1px solid #55d9ee55;background:#102c4b;color:#eaffff;padding:11px 10px;border-radius:12px;font:inherit;font-size:13px;cursor:pointer;transition:.2s}
+button:hover{background:#16486b;transform:translateY(-1px);border-color:var(--cyan)}
+button.active{background:linear-gradient(120deg,#087e9a,#315fb4);border-color:#8af7ff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:14px}
+.stat{background:#0b1d35;border:1px solid #5dd8ef24;border-radius:12px;padding:10px 5px;text-align:center}
+.stat b{display:block;font-size:20px;color:#72f2ff}.stat span{font-size:10px;color:#aac6d7}
+.formula{font-size:28px;text-align:center;letter-spacing:1px;color:white;margin:13px 0 3px;text-shadow:0 0 20px #42e5ff77;direction:ltr}
+.note{font-size:11px;color:#8daec3;text-align:center;line-height:1.7}
+.bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hint{font-size:12px;color:#b3d0df;background:#071a30b8;border:1px solid var(--line);padding:10px 14px;border-radius:14px;backdrop-filter:blur(10px)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#06101f;color:#bffaff;z-index:5;font-size:15px}
+@media(max-width:700px){.hud{padding:12px}.main{align-items:flex-end}.panel{width:min(250px,49vw);padding:12px}.panel h2{font-size:14px}.muted{font-size:10px}.brand strong{font-size:14px}.brand small{font-size:10px}.pill{display:none}.buttons button{font-size:11px;padding:9px 5px}.formula{font-size:22px}.hint{font-size:10px}.bottom{align-items:flex-end}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="loading">جارٍ تجهيز المختبر ثلاثي الأبعاد…</div>
+<div id="scene"></div>
+<div class="hud">
+<header>
+  <div class="brand"><strong>مختبر الصيغ الكيميائية</strong><small>تجربة تعليمية تفاعلية ثلاثية الأبعاد</small></div>
+  <div class="pill">اسحب لتدوير النموذج · عجلة الفأرة للتقريب</div>
+</header>
+<div class="main">
+  <section class="panel">
+    <h2>اختر نموذجًا جزيئيًا</h2>
+    <p class="muted">بدّل بين الأمثلة وشاهد الذرات والروابط في فضاء ثلاثي الأبعاد.</p>
+    <div class="buttons">
+      <button class="active" data-model="glucose">الجلوكوز</button>
+      <button data-model="formaldehyde">الصيغة CH₂O</button>
+      <button data-model="c4h8">مثال C₄H₈</button>
+      <button id="reset">إعادة العرض</button>
+    </div>
+    <div class="formula" id="formula">C₆H₁₂O₆</div>
+    <div class="note" id="description">الجلوكوز: 6 كربون · 12 هيدروجين · 6 أكسجين</div>
+    <div class="stats">
+      <div class="stat"><b id="c">6</b><span>كربون</span></div>
+      <div class="stat"><b id="h">12</b><span>هيدروجين</span></div>
+      <div class="stat"><b id="o">6</b><span>أكسجين</span></div>
+    </div>
+    <p class="note" style="margin-top:12px">الألوان: الكربون أسود · الهيدروجين أبيض · الأكسجين أحمر</p>
+  </section>
+  <div></div>
+</div>
+<div class="bottom">
+  <div class="hint">💡 حرّك النموذج بالماوس لاستكشاف الذرات من جميع الجهات.</div>
+  <div class="actions"><button id="labels">إخفاء أسماء الذرات</button><button id="spin" class="active">إيقاف الدوران التلقائي</button></div>
+</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const host=document.getElementById('scene');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x06101f); scene.fog=new THREE.FogExp2(0x06101f,.035);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100); camera.position.set(8,6,11);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.25; host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.06; controls.minDistance=5; controls.maxDistance=24; controls.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0x9deeff,0x101a38,2.1));
+const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(5,8,6);scene.add(key);
+const cyan=new THREE.PointLight(0x17dfff,30,22);cyan.position.set(-5,2,2);scene.add(cyan);
+const blue=new THREE.PointLight(0x386cff,25,20);blue.position.set(5,-2,-4);scene.add(blue);
+const grid=new THREE.GridHelper(40,40,0x126080,0x102e4c);grid.position.y=-3.1;scene.add(grid);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(11,80),new THREE.MeshStandardMaterial({color:0x081b31,metalness:.5,roughness:.38,transparent:true,opacity:.7}));floor.rotation.x=-Math.PI/2;floor.position.y=-3.12;scene.add(floor);
+const group=new THREE.Group();scene.add(group);
+const atomMats={C:new THREE.MeshPhysicalMaterial({color:0x161a20,metalness:.25,roughness:.25,clearcoat:.8}),H:new THREE.MeshPhysicalMaterial({color:0xf3fbff,metalness:.08,roughness:.18,clearcoat:1}),O:new THREE.MeshPhysicalMaterial({color:0xe52d3d,metalness:.12,roughness:.22,clearcoat:.8})};
+const atomNames={C:'كربون',H:'هيدروجين',O:'أكسجين'};
+let labelsOn=true,autoSpin=true;
+function makeLabel(text,pos){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=80;const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(3,15,32,.78)';ctx.beginPath();ctx.roundRect(8,8,240,64,18);ctx.fill();ctx.font='bold 28px Tahoma';ctx.fillStyle='#dffcff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,128,40);const tex=new THREE.CanvasTexture(canvas);const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));spr.position.copy(pos);spr.scale.set(1.35,.42,1);return spr}
+function clear(){while(group.children.length){const o=group.children.pop();o.traverse?.(x=>{x.geometry?.dispose();if(x.material){if(Array.isArray(x.material))x.material.forEach(m=>m.dispose());else x.material.dispose()}})}}
+function build(spec){
+ clear(); const atoms=[];
+ spec.atoms.forEach((a,i)=>{const p=new THREE.Vector3(...a.p);const r=a.t==='H'?.22:a.t==='O'?.39:.47;const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),atomMats[a.t]);mesh.position.copy(p);mesh.userData.type=a.t;group.add(mesh);atoms.push({p,t:a.t});const halo=new THREE.Mesh(new THREE.SphereGeometry(r*1.22,24,16),new THREE.MeshBasicMaterial({color:a.t==='O'?0xff4555:a.t==='H'?0xbdeeff:0x6caeff,transparent:true,opacity:.09,side:THREE.BackSide}));halo.position.copy(p);group.add(halo);if(labelsOn){const s=makeLabel(atomNames[a.t],p.clone().add(new THREE.Vector3(0,r+.35,0)));group.add(s)}});
+ spec.bonds.forEach(([i,j])=>{const a=atoms[i].p,b=atoms[j].p;const d=new THREE.Vector3().subVectors(b,a);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,d.length(),16),new THREE.MeshStandardMaterial({color:0x9dc9d8,metalness:.6,roughness:.25}));mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());group.add(mesh)});
+ document.getElementById('formula').textContent=spec.formula;document.getElementById('description').textContent=spec.desc;
+ document.getElementById('c').textContent=spec.count.C;document.getElementById('h').textContent=spec.count.H;document.getElementById('o').textContent=spec.count.O;
+ group.rotation.set(.12,.25,0);controls.target.set(0,0,0);camera.position.set(8,6,11);controls.update();
+}
+function ringModel(nC,nH,nO,formula,desc){
+ const atoms=[],bonds=[],radius=2.2;
+ for(let i=0;i<nC;i++){const a=i*2*Math.PI/nC;atoms.push({t:'C',p:[Math.cos(a)*radius,Math.sin(a)*radius,Math.sin(a*2)*.35]});if(i>0)bonds.push([i-1,i]);}
+ if(nC>2)bonds.push([nC-1,0]);
+ for(let i=0;i<nO;i++){const a=(i+.5)*2*Math.PI/Math.max(nO,1);const idx=atoms.length;atoms.push({t:'O',p:[Math.cos(a)*3.15,Math.sin(a)*3.15,.25]});bonds.push([Math.floor(i*nC/Math.max(nO,1)),idx]);}
+ for(let i=0;i<nH;i++){const a=i*2.399;const base=i%nC;const p=atoms[base].p;const idx=atoms.length;atoms.push({t:'H',p:[p[0]+Math.cos(a)*.85,p[1]+Math.sin(a)*.85,p[2]+.55]});bonds.push([base,idx]);}
+ return {atoms,bonds,formula,desc,count:{C:nC,H:nH,O:nO}};
+}
+const models={
+ glucose:ringModel(6,12,6,'C₆H₁₂O₆','الجلوكوز: 6 كربون · 12 هيدروجين · 6 أكسجين'),
+ formaldehyde:{formula:'CH₂O',desc:'نموذج توضيحي: ذرة كربون وذرتا هيدروجين وذرة أكسجين',count:{C:1,H:2,O:1},atoms:[{t:'C',p:[0,0,0]},{t:'O',p:[1.35,0,0]},{t:'H',p:[-.65,1,0]},{t:'H',p:[-.65,-1,0]}],bonds:[[0,1],[0,2],[0,3]]},
+ c4h8:ringModel(4,8,0,'C₄H₈','مثال تدريبي: 4 كربون · 8 هيدروجين · 0 أكسجين')
+};
+function select(name){build(models[name]);document.querySelectorAll('[data-model]').forEach(b=>b.classList.toggle('active',b.dataset.model===name))}
+document.querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>select(b.dataset.model));
+document.getElementById('reset').onclick=()=>{const active=document.querySelector('[data-model].active');select(active?.dataset.model||'glucose')};
+document.getElementById('labels').onclick=()=>{labelsOn=!labelsOn;document.getElementById('labels').textContent=labelsOn?'إخفاء أسماء الذرات':'إظهار أسماء الذرات';const active=document.querySelector('[data-model].active');select(active?.dataset.model||'glucose')};
+document.getElementById('spin').onclick=()=>{autoSpin=!autoSpin;document.getElementById('spin').textContent=autoSpin?'إيقاف الدوران التلقائي':'تشغيل الدوران التلقائي';document.getElementById('spin').classList.toggle('active',autoSpin)};
+select('glucose');document.getElementById('loading').remove();
+function animate(){requestAnimationFrame(animate);if(autoSpin)group.rotation.y+=.0025;controls.update();renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
